@@ -49,7 +49,11 @@ function renderNoteView(el, text, q) {
     const re = new RegExp("(" + safe + ")(?![^<]*>)", "gi");
     html = html.replace(re, '<span style="background:#fde047;">$1</span>');
   }
-  el.innerHTML = html;
+  if (!text || !String(text).trim()) {
+    el.innerHTML = "<span style=\"color:#9ca3af;font-style:italic;\">Click to add note...</span>";
+  } else {
+    el.innerHTML = html;
+  }
 }
 function getTimestamp() {
   const d = new Date();
@@ -194,6 +198,16 @@ function createRow(index) {
     noteInput.style.display = "";
     noteInput.focus();
   });
+  const editBtn = document.createElement("button");
+  editBtn.className = "edit-btn";
+  editBtn.textContent = "\u270E";
+  editBtn.title = "Edit note";
+  editBtn.addEventListener("click", () => {
+    noteView.style.display = "none";
+    noteInput.style.display = "";
+    noteInput.focus();
+  });
+
   const expandBtn = document.createElement("button");
   expandBtn.className = "expand-btn";
   expandBtn.textContent = "\u2935";
@@ -227,6 +241,7 @@ function createRow(index) {
     renumber();
     applyFilter();
   });
+  tdBtn.appendChild(editBtn);
   tdBtn.appendChild(expandBtn);
   tdBtn.appendChild(removeBtn);
 

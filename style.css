@@ -253,6 +253,23 @@ th[data-sort]:hover {
   background: #eff6ff;
 }
 
+.edit-btn {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  margin-right: 4px;
+}
+
+.edit-btn:hover {
+  background: #1d4ed8;
+}
+
 .expand-btn {
   background: #059669;
   color: #fff;
@@ -420,6 +437,7 @@ th[data-sort]:hover {
 }
 
 .sheet td.note-col .note-view {
+  min-height: 1.6em;
   text-align: left;
   width: 100%;
   font-family: inherit;
