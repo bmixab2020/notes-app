@@ -1,0 +1,475 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  background: #f0f2f5;
+  display: block;
+  min-height: 100vh;
+}
+
+.notes-app {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  padding: 2rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+h1 {
+  text-align: center;
+  color: #1f2937;
+  margin-bottom: 0.5rem;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.title-row .title-wrap {
+  flex: 1 1 200px;
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.title-row button {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.title-row button:hover {
+  background: #1d4ed8;
+}
+
+.title-row .clear-btn {
+  background: #b8860b;
+  color: #fff;
+}
+
+.title-row .clear-btn:hover {
+  background: #8b6508;
+}
+
+.title-row .delete-btn {
+  background: #ef4444;
+  color: #fff;
+}
+
+.title-row .delete-btn:hover {
+  background: #dc2626;
+}
+
+.title-row .io-btn {
+  background: #475569;
+}
+
+.title-row .io-btn:hover {
+  background: #334155;
+}
+
+.title-row .io-btn.clear-io-btn {
+  background: #ef4444;
+}
+
+.title-row .io-btn.clear-io-btn:hover {
+  background: #dc2626;
+}
+
+.title-wrap {
+  position: relative;
+  margin-bottom: 0;
+}
+
+.pencil-icon {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+.sheet-title {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 1rem;
+  color: #1f2937;
+  padding: 0.55rem;
+  padding-left: 2.2rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+}
+
+.sheet-title:focus {
+  border-color: #2563eb;
+  border-style: solid;
+}
+
+.search-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #2563eb;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 1rem;
+}
+
+.sheet {
+  width: 100%;
+  min-width: 640px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.sheet th,
+.sheet td {
+  border: 1px solid #e5e7eb;
+  padding: 0.4rem;
+  text-align: center;
+}
+
+.sheet th {
+  background: #f3f4f6;
+  color: #374151;
+  font-size: 0.85rem;
+}
+
+th[data-sort] {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+th[data-sort]::after {
+  content: " \2195";
+  color: #9ca3af;
+  font-size: 0.75rem;
+}
+
+th[data-sort].sorted-asc::after {
+  content: " \25B2";
+  color: #2563eb;
+}
+
+th[data-sort].sorted-desc::after {
+  content: " \25BC";
+  color: #2563eb;
+}
+
+th[data-sort]:hover {
+  background: #e5e7eb;
+}
+
+.sheet input {
+  width: 100%;
+  padding: 0.4rem;
+  border: none;
+  font-size: 1rem;
+  outline: none;
+}
+
+.sheet th:nth-child(1) {
+  width: 150px;
+}
+
+.sheet th:nth-child(2) {
+  width: 220px;
+}
+
+.sheet th:nth-child(3) {
+  width: auto;
+}
+
+.sheet th:nth-child(4) {
+  width: 44px;
+}
+
+.sheet td.note-col {
+  vertical-align: top;
+  text-align: left;
+}
+
+.sheet td.note-col textarea {
+  text-align: left;
+  width: 100%;
+  display: block;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 0.4rem;
+  white-space: normal;
+  line-height: 1.3;
+  max-height: 6.5em;
+  overflow-y: auto;
+}
+
+.sheet td.note-col textarea:focus {
+  max-height: none;
+  background: #eff6ff;
+}
+
+.sheet td.date-col input {
+  font-size: 0.85rem;
+}
+
+.sheet td.subject-col input {
+  font-size: 0.95rem;
+}
+
+.sheet input:focus {
+  background: #eff6ff;
+}
+
+.expand-btn {
+  background: #059669;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  margin-right: 4px;
+}
+
+.expand-btn:hover {
+  background: #047857;
+}
+
+.remove-btn {
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove-btn:hover {
+  background: #dc2626;
+}
+
+
+
+
+.save-bar {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.save-bar select {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  padding: 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.add-row-btn {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.add-row-btn:hover {
+  background: #1d4ed8;
+}
+
+@media (max-width: 768px) {
+  .notes-app {
+    padding: 1rem;
+    border-radius: 0;
+  }
+
+  .title-row {
+    flex-wrap: wrap;
+  }
+
+  .title-row .title-wrap {
+    flex: 1 1 100%;
+  }
+
+  .title-row button {
+    flex: 1 1 auto;
+  }
+
+  .save-bar {
+    flex-wrap: wrap;
+  }
+
+  .save-bar select {
+    flex: 1 1 100%;
+  }
+
+  .sheet input,
+  .sheet th {
+    font-size: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  .sheet input,
+  .sheet th {
+    font-size: 16px;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .notes-app {
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .table-scroll {
+    overflow: visible;
+  }
+
+  .sheet {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .title-row,
+  .save-bar {
+    display: none;
+  }
+}
+.date-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  position: relative;
+}
+
+.date-wrap .date-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cal-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0 0.2rem;
+  line-height: 1;
+}
+
+.date-picker {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.sheet td.note-col textarea.expanded {
+  max-height: none;
+  overflow-y: auto;
+}
+
+.sheet td.note-col .note-view {
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 0.4rem;
+  white-space: normal;
+  line-height: 1.3;
+  max-height: 6.5em;
+  overflow-y: auto;
+  color: #1f2937;
+}
+
+.sheet td.note-col .note-view.expanded {
+  max-height: none;
+}
+
+.sheet td.note-col .note-view a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+.sheet td.note-col .note-view.expanded { max-height: none !important; height: auto !important; overflow: visible !important; }
+
+@media (max-width: 480px) {
+  .notes-app {
+    padding: 0.5rem;
+    border-radius: 0;
+  }
+  .title-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .title-row .title-wrap,
+  .search-input {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  .title-row button {
+    flex: 1 1 100%;
+  }
+  .table-scroll {
+    margin: 0 -0.5rem 1rem;
+  }
+  .sheet {
+    min-width: 560px;
+  }
+  .sheet th:nth-child(1) { width: 120px; }
+}
+
+.add-row-btn:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+  opacity: 0.7;
+}

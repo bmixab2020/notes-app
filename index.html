@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="notes-app">
+    <h1>Notes</h1>
+
+    <div class="title-row">
+      <div class="title-wrap">
+        <span class="pencil-icon">&#9998;</span>
+        <input type="text" id="notebookTitle" class="sheet-title" placeholder="Notebook Name">
+      </div>
+      <input type="text" id="searchInput" class="search-input" placeholder="Search notes...">
+      <button id="searchBtn" title="Search notes">Search</button>
+      <button id="saveBtn" title="Save to your browser local storage">Save</button>
+      <button class="clear-btn" id="clearBtn">New</button>
+      <button class="delete-btn" id="deleteBtn">Delete</button>
+      <button class="io-btn" id="exportBtn" title="Export local storage data">Export</button>
+      <button class="io-btn" id="importBtn" title="Import local storage data">Import</button>
+      <button class="io-btn clear-io-btn" id="clearStorageBtn" title="Clear all local storage data">Clear</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+
+    <div class="table-scroll">
+      <table class="sheet">
+        <thead>
+          <tr>
+            <th data-sort="date">Date</th>
+            <th data-sort="subject">Subject</th>
+            <th data-sort="note">Notes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rowsBody"></tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4">
+              <button id="addRowBtn" class="add-row-btn" title="Add Note">+</button>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="save-bar">
+      <select id="savedNotebooks">
+        <option value="">Load a saved notebook...</option>
+      </select>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
