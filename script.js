@@ -521,7 +521,7 @@ saveBtn.addEventListener("click", () => {
     return;
   }
   const cleanTitle = notebookTitle.value.trim();
-  const name = cleanTitle || "Notes";
+  const name = cleanTitle || "Notes Tracking";
   const notebooks = getSavedNotebooks();
   const data = {
     name,
