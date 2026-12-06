@@ -15,11 +15,15 @@
         <span class="pencil-icon">&#9998;</span>
         <input type="text" id="notebookTitle" class="sheet-title" placeholder="Notebook Name">
       </div>
-      <input type="text" id="searchInput" class="search-input" placeholder="Search notes...">
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search notes..." autocomplete="off">
+        <button type="button" id="searchClearBtn" class="search-clear-btn" title="Clear search" aria-label="Clear search">&times;</button>
+      </div>
       <button id="searchBtn" title="Search notes">Search</button>
-      <button id="saveBtn" title="Save to your browser local storage">Save</button>
-      <button class="clear-btn" id="clearBtn">New</button>
-      <button class="delete-btn" id="deleteBtn">Delete</button>
+      <button id="saveBtn" title="Saving notes to local storage">Save</button>
+      <button class="clear-btn" id="clearBtn" title="Create new note list">New</button>
+      <button class="delete-btn" id="deleteBtn" title="Delete current note">Delete</button>
+      <button class="io-btn" id="printBtn" title="Print notes as PDF">Print</button>
       <button class="io-btn" id="exportBtn" title="Export local storage data">Export</button>
       <button class="io-btn" id="importBtn" title="Import local storage data">Import</button>
       <button class="io-btn clear-io-btn" id="clearStorageBtn" title="Clear all local storage data">Clear</button>
@@ -32,8 +36,8 @@
           <tr>
             <th data-sort="date">Date</th>
             <th data-sort="subject">Subject</th>
-            <th data-sort="note">Notes</th>
-            <th></th>
+            <th data-sort="note"><span class="th-label">Notes</span></th>
+            <th><span class="th-expandBtn"><button type="button" id="expandAllNotesBtn" class="expand-btn header-expand-btn" title="Expand all notes">&#x2935;</button></span></th>
           </tr>
         </thead>
         <tbody id="rowsBody"></tbody>
@@ -53,6 +57,14 @@
       </select>
     </div>
   </main>
+
+  <div id="imageModal" class="image-modal" aria-hidden="true">
+    <div class="image-modal-backdrop" id="imageModalBackdrop"></div>
+    <div class="image-modal-content" role="dialog" aria-modal="true" aria-label="Image preview">
+      <button type="button" id="imageModalClose" class="image-modal-close" title="Close">&times;</button>
+      <img id="imageModalImg" class="image-modal-img" alt="Full size image">
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>

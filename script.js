@@ -5,12 +5,19 @@ const notebookTitle = document.getElementById("notebookTitle");
 const savedNotebooks = document.getElementById("savedNotebooks");
 const saveBtn = document.getElementById("saveBtn");
 const deleteBtn = document.getElementById("deleteBtn");
+const printBtn = document.getElementById("printBtn");
 const exportBtn = document.getElementById("exportBtn");
 const importBtn = document.getElementById("importBtn");
 const importFile = document.getElementById("importFile");
 const clearStorageBtn = document.getElementById("clearStorageBtn");
 const searchInput = document.getElementById("searchInput");
 const searchBtn = document.getElementById("searchBtn");
+const searchClearBtn = document.getElementById("searchClearBtn");
+const expandAllNotesBtn = document.getElementById("expandAllNotesBtn");
+const imageModal = document.getElementById("imageModal");
+const imageModalImg = document.getElementById("imageModalImg");
+const imageModalClose = document.getElementById("imageModalClose");
+const imageModalBackdrop = document.getElementById("imageModalBackdrop");
 
 const STORAGE_KEY = "notesApp";
 let currentQuery = "";
@@ -28,15 +35,141 @@ function formatDate(value) {
   return value;
 }
 
+function toFileUrl(winPath) {
+  return "file:///" + String(winPath).replace(/\\/g, "/").replace(/ /g, "%20");
+}
+
+function fromFileUrl(url) {
+  try {
+    let p = String(url || "");
+    if (p.toLowerCase().startsWith("file:///")) p = p.slice(8);
+    else if (p.toLowerCase().startsWith("file://")) p = p.slice(7);
+    try { p = decodeURIComponent(p); } catch (e) {}
+    if (/^[A-Za-z]:\//.test(p)) return p.replace(/\//g, "\\");
+    if (p.startsWith("//")) return "\\\\" + p.slice(2).replace(/\//g, "\\");
+    return p.replace(/\//g, "\\");
+  } catch (e) {
+    return String(url || "");
+  }
+}
+
+function showPathToast(message) {
+  let el = document.getElementById("path-toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "path-toast";
+    el.style.position = "fixed";
+    el.style.bottom = "16px";
+    el.style.right = "16px";
+    el.style.maxWidth = "420px";
+    el.style.padding = "10px 14px";
+    el.style.background = "#1f2937";
+    el.style.color = "#fff";
+    el.style.borderRadius = "6px";
+    el.style.fontSize = "13px";
+    el.style.boxShadow = "0 4px 12px rgba(0,0,0,0.2)";
+    el.style.zIndex = "9999";
+    el.style.whiteSpace = "pre-wrap";
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+}
+
+function openLocalPath(rawPath) {
+  const winPath = String(rawPath || "").trim();
+  if (!winPath) return;
+  // Uses a custom URL protocol registered by register-open-folder-protocol.cmd
+  // which launches Explorer via open-in-explorer.vbs.
+  const url = "openfolder:" + encodeURIComponent(winPath);
+  try {
+    // Use a hidden iframe to avoid navigating the notes app page.
+    const iframe = document.createElement("iframe");
+    iframe.style.display = "none";
+    iframe.src = url;
+    document.body.appendChild(iframe);
+    setTimeout(() => { iframe.remove(); }, 1500);
+    showPathToast("Opening in File Explorer:\n" + winPath);
+  } catch (e) {
+    // Fallback: copy path for manual paste into File Explorer / Win+R
+    try {
+      navigator.clipboard.writeText(winPath);
+      showPathToast("Path copied:\n" + winPath + "\n\nPaste in File Explorer address bar (or Win+R) to open.");
+    } catch (e2) {
+      window.prompt("Copy this path and paste it in File Explorer (or Win+R):", winPath);
+    }
+  }
+}
+
 function linkify(text) {
   const escaped = String(text || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-  return escaped.replace(
-    /(https?:\/\/[^\s]+)/g,
-    '<a href="$1" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">$1</a>'
+
+  const placeholders = [];
+  const ph = (html) => {
+    const token = "@@LINK" + placeholders.length + "@@";
+    placeholders.push(html);
+    return token;
+  };
+
+  // Markdown images: ![alt](data:image/... or http...)
+  let out = escaped.replace(
+    /!\[([^\]]*)\]\(((?:data:image\/|https?:\/\/)[^)]+)\)/g,
+    (_, alt, src) => ph('<img src="' + src.replace(/"/g, "&quot;") + '" alt="' + alt.replace(/"/g, "&quot;") + '" class="note-image">')
   );
+
+  // Markdown-style file links: [label](file:///...)
+  out = out.replace(
+    /\[([^\]]+)\]\((file:\/\/\/[^\s)]+)\)/g,
+    (_, label, url) => {
+      const win = fromFileUrl(url);
+      return ph('<a href="' + url + '" class="file-link" data-win-path="' + win.replace(/"/g, "&quot;") + '" title="Click to copy path for File Explorer" style="color:#2563eb;text-decoration:underline;">' + label + "</a>");
+    }
+  );
+
+  // Plain Windows absolute paths (C:\... or \\server\share\...)
+  out = out.replace(
+    /(^|[\s(>])((?:[A-Za-z]:\\|\\\\)[^\n<"]+)/gm,
+    (m, prefix, rawPath) => {
+      let clean = rawPath.trimEnd();
+      let trailing = "";
+      while (/[),.;\]]$/.test(clean)) {
+        trailing = clean.slice(-1) + trailing;
+        clean = clean.slice(0, -1);
+      }
+      if (!clean) return m;
+      const fileUrl = toFileUrl(clean);
+      return prefix + ph('<a href="' + fileUrl + '" class="file-link" data-win-path="' + clean.replace(/"/g, "&quot;") + '" title="Click to copy path for File Explorer" style="color:#2563eb;text-decoration:underline;">' + clean + "</a>") + trailing;
+    }
+  );
+
+  // Plain file:/// links
+  out = out.replace(
+    /(file:\/\/\/[^\s<]+)/g,
+    (url) => {
+      const win = fromFileUrl(url);
+      return ph('<a href="' + url + '" class="file-link" data-win-path="' + win.replace(/"/g, "&quot;") + '" title="Click to copy path for File Explorer" style="color:#2563eb;text-decoration:underline;">' + url + "</a>");
+    }
+  );
+
+  // http(s) links
+  out = out.replace(
+    /(https?:\/\/[^\s<]+)/g,
+    (url) => ph('<a href="' + url + '" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">' + url + "</a>")
+  );
+
+  // Bare data image URLs (in case pasted as plain data URL)
+  out = out.replace(
+    /(data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+)/g,
+    (url) => ph('<img src="' + url + '" alt="pasted image" class="note-image">')
+  );
+
+  out = out.replace(/@@LINK(\d+)@@/g, (_, i) => placeholders[Number(i)]);
+  return out;
 }
 
 
@@ -183,6 +316,32 @@ function createRow(index) {
     if (!noteInput.classList.contains("expanded")) { noteInput.style.height = Math.min(noteInput.scrollHeight, 90) + "px"; }
     renderNoteView(noteView, noteInput.value, currentQuery);
   });
+
+  // Paste image from clipboard into note as a markdown data-image.
+  noteInput.addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    const imageItems = Array.from(items).filter((it) => it.type && it.type.startsWith("image/"));
+    if (imageItems.length === 0) return;
+    e.preventDefault();
+    imageItems.forEach((item) => {
+      const file = item.getAsFile();
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        if (!dataUrl.startsWith("data:image/")) return;
+        const md = `\n![pasted image](${dataUrl})\n`;
+        const start = noteInput.selectionStart ?? noteInput.value.length;
+        const end = noteInput.selectionEnd ?? noteInput.value.length;
+        noteInput.value = noteInput.value.slice(0, start) + md + noteInput.value.slice(end);
+        const pos = start + md.length;
+        noteInput.selectionStart = noteInput.selectionEnd = pos;
+        noteInput.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      reader.readAsDataURL(file);
+    });
+  });
   noteInput.addEventListener("blur", () => {
     renderNoteView(noteView, noteInput.value, currentQuery);
     noteInput.style.display = "none";
@@ -193,7 +352,24 @@ function createRow(index) {
 
   const tdBtn = document.createElement("td");
   noteView.addEventListener("click", (e) => {
-    if (e.target && e.target.tagName === "A") return;
+    const img = e.target && e.target.closest ? e.target.closest("img.note-image") : null;
+    if (img) {
+      e.preventDefault();
+      e.stopPropagation();
+      openImageModal(img.getAttribute("src") || "");
+      return;
+    }
+    const link = e.target && e.target.closest ? e.target.closest("a") : null;
+    if (link) {
+      const href = link.getAttribute("href") || "";
+      const winPath = link.dataset.winPath || "";
+      if (winPath || href.toLowerCase().startsWith("file:")) {
+        e.preventDefault();
+        e.stopPropagation();
+        openLocalPath(winPath || fromFileUrl(href));
+      }
+      return;
+    }
     noteView.style.display = "none";
     noteInput.style.display = "";
     noteInput.focus();
@@ -212,8 +388,7 @@ function createRow(index) {
   expandBtn.className = "expand-btn";
   expandBtn.textContent = "\u2935";
   expandBtn.title = "Expand note";
-  expandBtn.addEventListener("click", () => {
-    const expanded = !noteView.classList.contains("expanded");
+  function setNoteExpanded(expanded) {
     noteView.classList.toggle("expanded", expanded);
     noteInput.classList.toggle("expanded", expanded);
     if (expanded) {
@@ -231,6 +406,13 @@ function createRow(index) {
       expandBtn.textContent = "\u2935";
       expandBtn.title = "Expand note";
     }
+  }
+  tr._setNoteExpanded = setNoteExpanded;
+
+  expandBtn.addEventListener("click", () => {
+    const expanded = !noteView.classList.contains("expanded");
+    setNoteExpanded(expanded);
+    syncExpandAllNotesBtn();
   });
   const removeBtn = document.createElement("button");
   removeBtn.className = "remove-btn";
@@ -297,7 +479,8 @@ function updateSortIndicators() {
 }
 
 sortableThs.forEach((th) => {
-  th.addEventListener("click", () => {
+  th.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("button")) return;
     const key = th.dataset.sort;
     const nextDir = sortDirection[key] === "asc" ? "desc" : "asc";
     sortDirection = {};
@@ -318,6 +501,14 @@ sortableThs.forEach((th) => {
   });
 });
 
+function syncExpandAllNotesBtn() {
+  if (!expandAllNotesBtn) return;
+  const rows = Array.from(rowsBody.querySelectorAll("tr"));
+  const allExpanded = rows.length > 0 && rows.every((row) => row.querySelector(".note-view")?.classList.contains("expanded"));
+  expandAllNotesBtn.textContent = allExpanded ? "\u2934" : "\u2935";
+  expandAllNotesBtn.title = allExpanded ? "Collapse all notes" : "Expand all notes";
+}
+
 function applyFilter() {
   const q = (searchInput.value || "").trim();
   const ql = q.toLowerCase();
@@ -337,9 +528,15 @@ function applyFilter() {
     subjectInput.style.backgroundColor = (ql && subjectVal.toLowerCase().includes(ql)) ? "#fde047" : "";
     renderNoteView(row.querySelector(".note-view"), noteVal, q);
   });
+  syncExpandAllNotesBtn();
 }
 
-searchInput.addEventListener("input", applyFilter);
+function syncSearchClear() {
+  const wrap = searchInput ? searchInput.closest(".search-wrap") : null;
+  if (wrap) wrap.classList.toggle("has-text", !!(searchInput.value || "").trim());
+}
+
+searchInput.addEventListener("input", () => { syncSearchClear(); applyFilter(); });
 searchInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -349,6 +546,52 @@ searchInput.addEventListener("keydown", (e) => {
 if (searchBtn) {
   searchBtn.addEventListener("click", applyFilter);
 }
+if (searchClearBtn) {
+  searchClearBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    syncSearchClear();
+    applyFilter();
+    searchInput.focus();
+  });
+}
+function openImageModal(src) {
+  if (!imageModal || !imageModalImg || !src) return;
+  imageModalImg.src = src;
+  imageModal.classList.add("open");
+  imageModal.setAttribute("aria-hidden", "false");
+}
+
+function closeImageModal() {
+  if (!imageModal || !imageModalImg) return;
+  imageModal.classList.remove("open");
+  imageModal.setAttribute("aria-hidden", "true");
+  imageModalImg.removeAttribute("src");
+}
+
+if (imageModalClose) imageModalClose.addEventListener("click", closeImageModal);
+if (imageModalBackdrop) imageModalBackdrop.addEventListener("click", closeImageModal);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && imageModal && imageModal.classList.contains("open")) {
+    closeImageModal();
+  }
+});
+
+syncSearchClear();
+
+if (expandAllNotesBtn) {
+  expandAllNotesBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const rows = Array.from(rowsBody.querySelectorAll("tr"));
+    const allExpanded = rows.length > 0 && rows.every((row) => row.querySelector(".note-view")?.classList.contains("expanded"));
+    const next = !allExpanded;
+    rows.forEach((row) => {
+      if (typeof row._setNoteExpanded === "function") row._setNoteExpanded(next);
+    });
+    syncExpandAllNotesBtn();
+  });
+}
+syncExpandAllNotesBtn();
 
 addRowBtn.addEventListener("click", () => {
   createRow(rowsBody.children.length);
@@ -406,6 +649,131 @@ function normalizeNotebooks(data) {
     }));
 }
 
+function escapeHtml(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+if (printBtn) {
+  printBtn.addEventListener("click", () => {
+    const title = (notebookTitle.value || "Notes").trim() || "Notes";
+    const rows = Array.from(rowsBody.querySelectorAll("tr"))
+      .filter((row) => row.style.display !== "none")
+      .map((row) => ({
+        date: row.querySelector(".date-input").value || "",
+        subject: row.querySelector(".subject-input").value || "",
+        note: row.querySelector(".note-input").value || ""
+      }));
+
+    if (rows.length === 0) {
+      alert("No notes to print.");
+      return;
+    }
+
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}-${pad(now.getMinutes())}`;
+    const safeTitle = title.replace(/[\\/:*?"<>|]+/g, "_").trim() || "Notes";
+    const pdfName = `${safeTitle}_${stamp}`;
+
+    const printedAt = now.toLocaleString();
+    const rowsHtml = rows.map((r, i) => {
+      const noteHtml = linkify(r.note).replace(/\n/g, "<br>");
+      return `
+        <tr>
+          <td class="col-idx">${i + 1}</td>
+          <td class="col-date">${escapeHtml(r.date)}</td>
+          <td class="col-subject">${escapeHtml(r.subject)}</td>
+          <td class="col-note">${noteHtml || '<span class="empty">-</span>'}</td>
+        </tr>`;
+    }).join("");
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${escapeHtml(pdfName)}</title>
+  <style>
+    @page { size: auto; margin: 0.6in; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #1f2937; margin: 0; padding: 0; font-size: 12px; line-height: 1.4; }
+    .header { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 2px solid #2563eb; }
+    .header h1 { margin: 0 0 4px 0; font-size: 22px; color: #111827; }
+    .header .meta { color: #6b7280; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { border: 1px solid #d1d5db; padding: 8px 10px; vertical-align: top; text-align: left; word-wrap: break-word; }
+    th { background: #f3f4f6; color: #374151; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .col-idx { width: 36px; text-align: center; color: #6b7280; }
+    .col-date { width: 110px; white-space: nowrap; }
+    .col-subject { width: 180px; }
+    .col-note { width: auto; }
+    .empty { color: #9ca3af; }
+    a { color: #2563eb; text-decoration: underline; }
+    .note-image { display: block; max-width: 100%; max-height: 320px; height: auto; margin: 6px 0; border-radius: 4px; border: 1px solid #e5e7eb; object-fit: contain; }
+    .footer { margin-top: 14px; font-size: 10px; color: #9ca3af; text-align: right; }
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>${escapeHtml(title)}</h1>
+    <div class="meta">Printed ${escapeHtml(printedAt)} &bull; ${rows.length} note${rows.length === 1 ? "" : "s"}</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th class="col-idx">#</th>
+        <th class="col-date">Date</th>
+        <th class="col-subject">Subject</th>
+        <th class="col-note">Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+  <div class="footer">${escapeHtml(title)}</div>
+</body>
+</html>`;
+
+    const frame = document.createElement("iframe");
+    frame.style.position = "fixed";
+    frame.style.right = "0";
+    frame.style.bottom = "0";
+    frame.style.width = "0";
+    frame.style.height = "0";
+    frame.style.border = "0";
+    frame.style.visibility = "hidden";
+    document.body.appendChild(frame);
+
+    const doc = frame.contentWindow || frame.contentDocument;
+    const win = frame.contentWindow;
+    const d = win.document;
+    d.open();
+    d.write(html);
+    d.close();
+
+    const cleanup = () => { if (frame.isConnected) frame.remove(); };
+    win.onafterprint = cleanup;
+    setTimeout(cleanup, 60000);
+
+    // Wait a moment for layout/fonts, then print.
+    const prevTitle = document.title;
+    document.title = pdfName;
+    setTimeout(() => {
+      win.focus();
+      win.print();
+      setTimeout(() => { document.title = prevTitle; }, 500);
+    }, 250);
+  });
+}
+
 exportBtn.addEventListener("click", () => {
   const notebooks = getSavedNotebooks();
   const d = new Date();
@@ -439,6 +807,12 @@ importBtn.addEventListener("click", () => {
 importFile.addEventListener("change", () => {
   const file = importFile.files[0];
   if (!file) {
+    return;
+  }
+  const name = (file.name || "").toLowerCase();
+  if (!name.startsWith("notes_") || !name.endsWith(".json")) {
+    alert("Please select a Notes export file (name must start with \"notes_\" and end with \".json\").");
+    importFile.value = "";
     return;
   }
   const reader = new FileReader();
